@@ -245,54 +245,115 @@ app.post('/api/translate', async (req, res) => {
     
     console.log(`Translating to ${language}...`);
     
-    // Language code mapping
+    // Language code mapping with proper names
     const languageMap = {
-      'Hindi': 'Hindi',
-      'Telugu': 'Telugu',
-      'Tamil': 'Tamil',
-      'Kannada': 'Kannada'
+      'Hindi': 'Hindi (हिंदी)',
+      'Telugu': 'Telugu (తెలుగు)',
+      'Tamil': 'Tamil (தமிழ்)',
+      'Kannada': 'Kannada (ಕನ್ನಡ)'
     };
     
     const targetLanguage = languageMap[language] || language;
     
-    // Use Gemini to translate the content
-    const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
+    // Use Gemini Pro for better multilingual quality
+    const model = genAI.getGenerativeModel({ 
+      model: 'gemini-1.5-pro',
+      generationConfig: {
+        temperature: 0.4, // Slightly higher for more natural, fluent translations
+        topK: 40,
+        topP: 0.95,
+      }
+    });
     
-    const translatePrompt = `You are a professional translator. Translate the following legal document analysis from English to ${targetLanguage}. 
+    const translatePrompt = `You are a native ${targetLanguage} speaker and expert legal translator. Translate the following legal document analysis from English to ${targetLanguage}.
 
-IMPORTANT:
-- Maintain the exact same structure and format
-- Keep legal terms accurate and culturally appropriate
-- Preserve the meaning and tone
-- For actions array, translate each item separately
-- Return ONLY valid JSON, no markdown, no code blocks, no explanations
+CRITICAL REQUIREMENTS FOR FLUENT ${targetLanguage}:
+1. Write COMPLETELY in ${targetLanguage} script - NO English words or transliteration
+2. Use natural ${targetLanguage} sentence structure and idioms that native speakers use
+3. For legal terms, use authentic ${targetLanguage} legal vocabulary (e.g., for Kannada: ಒಪ್ಪಂದ for contract, ಹಕ್ಕುಗಳು for rights, ಕಾನೂನು for legal)
+4. Write as if explaining to a ${targetLanguage}-speaking friend - natural, conversational, yet professional
+5. Maintain complete meaning - don't lose any information
+6. Use proper punctuation marks used in ${targetLanguage}
+7. For Kannada specifically: Use authentic ಕನ್ನಡ words, avoid Sanskrit heavy language, use common everyday Kannada
 
-Original English content:
-Summary: ${result.summary}
+Example of GOOD vs BAD translation to Kannada:
+❌ BAD: "Document ಅನ್ನು analyze ಮಾಡಿದ್ದು" (mixing English)
+✅ GOOD: "ದಾಖಲೆಯನ್ನು ವಿಶ್ಲೇಷಿಸಲಾಗಿದೆ" (pure Kannada)
 
-Explanation: ${result.explanation}
+CONTENT TO TRANSLATE:
 
-Actions:
+Summary (translate this completely to ${targetLanguage}):
+${result.summary}
+
+Explanation (translate this completely to ${targetLanguage}, maintaining all details):
+${result.explanation}
+
+Actions (translate each action item completely to ${targetLanguage}):
 ${result.actions.map((action, i) => `${i + 1}. ${action}`).join('\n')}
 
-Translate everything to ${targetLanguage} and return a JSON object with this exact structure:
+TRANSLATION QUALITY CHECKLIST:
+- Is EVERY word in ${targetLanguage} script? (NO English words allowed)
+- Does it sound natural to a native ${targetLanguage} speaker?
+- Are you using common ${targetLanguage} words (not just literal translations)?
+- Is the grammar correct for ${targetLanguage}?
+
+OUTPUT FORMAT (return ONLY this JSON):
 {
-  "summary": "translated summary in ${targetLanguage}",
-  "explanation": "translated explanation in ${targetLanguage}",
-  "actions": ["translated action 1 in ${targetLanguage}", "translated action 2 in ${targetLanguage}", ...]
+  "summary": "सम्पूर्ण सारांश ${targetLanguage} में - Complete summary in fluent ${targetLanguage}",
+  "explanation": "विस्तृत व्याख्या ${targetLanguage} में - Detailed explanation in fluent ${targetLanguage} with natural flow",
+  "actions": ["कार्रवाई १ - Action 1 in fluent ${targetLanguage}", "कार्रवाई २ - Action 2 in fluent ${targetLanguage}", "..."]
 }
 
-Return ONLY the JSON object, nothing else.`;
+REMEMBER: Write like a native ${targetLanguage} speaker explaining to another native speaker. Make it flow naturally!`;
 
     const translateResult = await model.generateContent(translatePrompt);
     const translateResponse = await translateResult.response;
     let translatedText = translateResponse.text();
     
-    // Clean up the response - remove markdown code blocks if present
-    translatedText = translatedText.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+    console.log('Raw translation response:', translatedText.substring(0, 200));
+    
+    // Clean up the response - remove markdown code blocks and any extra text
+    translatedText = translatedText
+      .replace(/```json\n?/g, '')
+      .replace(/```\n?/g, '')
+      .replace(/^[^{]*/, '') // Remove any text before the first {
+      .replace(/[^}]*$/, '') // Remove any text after the last }
+      .trim();
+    
+    console.log('Cleaned translation response:', translatedText.substring(0, 200));
     
     // Parse JSON response
-    const translatedResult = JSON.parse(translatedText);
+    let translatedResult;
+    try {
+      translatedResult = JSON.parse(translatedText);
+    } catch (parseError) {
+      console.error('JSON parse error:', parseError);
+      console.error('Failed to parse:', translatedText);
+      
+      // Try to extract JSON using regex as fallback
+      const jsonMatch = translatedText.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        translatedResult = JSON.parse(jsonMatch[0]);
+      } else {
+        throw new Error('Failed to parse translation response. Invalid JSON format.');
+      }
+    }
+    
+    // Validate the translated result structure
+    if (!translatedResult.summary || !translatedResult.explanation || !Array.isArray(translatedResult.actions)) {
+      console.error('Invalid translation structure:', translatedResult);
+      throw new Error('Translation returned invalid structure. Missing required fields.');
+    }
+    
+    // Ensure actions is an array of strings
+    translatedResult.actions = translatedResult.actions.filter(action => 
+      typeof action === 'string' && action.trim().length > 0
+    );
+    
+    if (translatedResult.actions.length === 0) {
+      console.error('No valid actions found in translation');
+      throw new Error('Translation did not return any valid action items.');
+    }
     
     res.json({
       ...translatedResult,

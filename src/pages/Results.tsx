@@ -107,15 +107,30 @@ const Results = () => {
 
         {/* Results Cards */}
         <div className="space-y-6 mb-8">
-          <ResultCard title="Summary" icon={FileText} delay={0}>
+          <ResultCard 
+            title="Summary" 
+            icon={FileText} 
+            delay={0}
+            contentText={translatedResult.summary}
+          >
             <p className="whitespace-pre-wrap">{translatedResult.summary}</p>
           </ResultCard>
 
-          <ResultCard title="Simplified Explanation" icon={MessageSquare} delay={100}>
+          <ResultCard 
+            title="Simplified Explanation" 
+            icon={MessageSquare} 
+            delay={100}
+            contentText={translatedResult.explanation}
+          >
             <div className="whitespace-pre-wrap">{translatedResult.explanation}</div>
           </ResultCard>
 
-          <ResultCard title="Next Steps" icon={ListChecks} delay={200}>
+          <ResultCard 
+            title="Next Steps" 
+            icon={ListChecks} 
+            delay={200}
+            contentText={translatedResult.actions.join('. ')}
+          >
             <ul className="space-y-3">
               {translatedResult.actions.map((action, index) => (
                 <li key={index} className="flex items-start gap-3">
