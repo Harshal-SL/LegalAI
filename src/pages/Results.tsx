@@ -6,11 +6,13 @@ import Header from "@/components/Header";
 import ResultCard from "@/components/ResultCard";
 import LanguageSelector from "@/components/LanguageSelector";
 import LoadingSpinner from "@/components/LoadingSpinner";
-import { AnalysisResult, TranslatedResult, simulateTranslate } from "@/services/api";
+import { AnalysisResult, TranslatedResult, translateResults } from "@/services/api";
+import { useToast } from "@/hooks/use-toast";
 
 const Results = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const { toast } = useToast();
   const { result, fileName } = (location.state as { result: AnalysisResult; fileName: string }) || {};
   
   const [language, setLanguage] = useState("English");
@@ -36,10 +38,22 @@ const Results = () => {
     setIsTranslating(true);
 
     try {
-      const translated = await simulateTranslate(result, newLang);
+      const translated = await translateResults(result, newLang);
       setTranslatedResult(translated);
+      toast({
+        title: "Translation Complete",
+        description: `Content translated to ${newLang}`,
+      });
     } catch (error) {
       console.error("Translation failed:", error);
+      const errorMessage = error instanceof Error ? error.message : "Translation failed. Please try again.";
+      toast({
+        title: "Translation Failed",
+        description: errorMessage,
+        variant: "destructive",
+      });
+      // Revert to previous language on error
+      setLanguage(translatedResult?.language || "English");
     } finally {
       setIsTranslating(false);
     }

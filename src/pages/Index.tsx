@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import Header from "@/components/Header";
 import FileUpload from "@/components/FileUpload";
 import LoadingSpinner from "@/components/LoadingSpinner";
-import { simulateUpload, AnalysisResult } from "@/services/api";
+import { analyzeDocument, AnalysisResult } from "@/services/api";
 import { useToast } from "@/hooks/use-toast";
 
 const Index = () => {
@@ -35,7 +35,7 @@ const Index = () => {
     setError("");
 
     try {
-      const result: AnalysisResult = await simulateUpload(selectedFile);
+      const result: AnalysisResult = await analyzeDocument(selectedFile);
       navigate("/results", { state: { result, fileName: selectedFile.name } });
     } catch (err) {
       const message = err instanceof Error ? err.message : "An error occurred while analyzing the document";

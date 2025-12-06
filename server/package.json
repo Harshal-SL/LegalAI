@@ -1,0 +1,27 @@
+{
+  "name": "bharatlaw-ai-backend",
+  "version": "1.0.0",
+  "description": "Backend server for BharatLaw AI - Legal Document Analysis",
+  "main": "index.js",
+  "scripts": {
+    "setup": "node setup.js",
+    "start": "node index.js",
+    "dev": "nodemon index.js"
+  },
+  "keywords": ["legal", "ai", "document-analysis", "gemini"],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@google/generative-ai": "^0.21.0",
+    "axios": "^1.13.2",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.1",
+    "form-data": "^4.0.1",
+    "multer": "^1.4.5-lts.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.9"
+  }
+}
+

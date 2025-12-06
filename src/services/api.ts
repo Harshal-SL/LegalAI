@@ -1,4 +1,8 @@
-// Placeholder API functions for BharatLaw AI
+// API functions for BharatLaw AI
+
+import axios from 'axios';
+
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
 export interface AnalysisResult {
   summary: string;
@@ -13,87 +17,124 @@ export interface TranslatedResult {
   language: string;
 }
 
-const mockAnalysisResult: AnalysisResult = {
-  summary: `This is a Rental Agreement between the Landlord (Mr. Rajesh Kumar) and Tenant (Ms. Priya Sharma) for a residential property located at Flat No. 301, Green Valley Apartments, Bangalore - 560001. The agreement is valid for 11 months starting from January 1, 2024, with a monthly rent of ₹25,000 and a security deposit of ₹75,000.`,
-  explanation: `In simple terms, this document is a rental contract that says:
+/**
+ * Upload and analyze a document using Gemini AI
+ * @param file - The document file to analyze
+ * @returns Promise with analysis results
+ */
+export const analyzeDocument = async (file: File): Promise<AnalysisResult> => {
+  // Validate file type
+  const validTypes = [
+    'application/pdf',
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'text/plain',
+    'image/jpeg',
+    'image/png',
+    'image/jpg'
+  ];
 
-• You (the tenant) are renting an apartment from Mr. Rajesh Kumar
-• The rent is ₹25,000 per month, due on the 5th of each month
-• You paid ₹75,000 as security deposit (3 months' rent)
-• The lease lasts 11 months and can be renewed with mutual agreement
-• You can't sublet or make major changes without permission
-• Either party can end the agreement with 2 months' written notice
-• The landlord is responsible for major repairs; you handle minor maintenance
-• Late rent payment may attract a penalty of ₹500 per day`,
-  actions: [
-    "Keep a signed copy of this agreement safely - it's your proof of tenancy",
-    "Set up a reminder to pay rent by the 5th of each month to avoid penalties",
-    "Take photos/videos of the property condition before moving in",
-    "Note the agreement end date (November 30, 2024) for renewal discussions",
-    "If you plan to leave, give written notice at least 2 months in advance",
-    "Register this agreement with the local Sub-Registrar office for legal validity"
-  ]
-};
+  if (!validTypes.includes(file.type)) {
+    throw new Error('Unsupported file type. Please upload PDF, DOC, DOCX, TXT, or image files.');
+  }
 
-const translations: Record<string, { prefix: string; suffix: string }> = {
-  Hindi: { prefix: "(हिंदी में अनुवादित)", suffix: "" },
-  Telugu: { prefix: "(తెలుగులో అనువదించబడింది)", suffix: "" },
-  Tamil: { prefix: "(தமிழில் மொழிபெயர்க்கப்பட்டது)", suffix: "" },
-  Kannada: { prefix: "(ಕನ್ನಡದಲ್ಲಿ ಅನುವಾದಿಸಲಾಗಿದೆ)", suffix: "" },
-  English: { prefix: "", suffix: "" }
-};
+  // Validate file size (10MB limit)
+  const maxSize = 10 * 1024 * 1024; // 10MB
+  if (file.size > maxSize) {
+    throw new Error('File size exceeds 10MB limit. Please upload a smaller file.');
+  }
 
-export const simulateUpload = (file: File): Promise<AnalysisResult> => {
-  return new Promise((resolve, reject) => {
-    // Validate file type
-    const validTypes = [
-      'application/pdf',
-      'application/msword',
-      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      'text/plain',
-      'image/jpeg',
-      'image/png'
-    ];
+  try {
+    // Create FormData for file upload
+    const formData = new FormData();
+    formData.append('document', file);
 
-    if (!validTypes.includes(file.type)) {
-      setTimeout(() => {
-        reject(new Error('Unsupported file type. Please upload PDF, DOC, DOCX, TXT, or image files.'));
-      }, 500);
-      return;
+    // Make API request to backend
+    const response = await axios.post<AnalysisResult>(
+      `${API_BASE_URL}/api/analyze`,
+      formData,
+      {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+        timeout: 60000, // 60 second timeout for large files
+      }
+    );
+
+    return response.data;
+  } catch (error) {
+    if (axios.isAxiosError(error)) {
+      if (error.response) {
+        // Server responded with error
+        const message = error.response.data?.error || error.response.data?.message || 'An error occurred while analyzing the document';
+        throw new Error(message);
+      } else if (error.request) {
+        // Request made but no response
+        throw new Error('Unable to connect to the server. Please make sure the backend server is running.');
+      } else {
+        // Error setting up request
+        throw new Error(error.message || 'An error occurred while uploading the document');
+      }
+    } else {
+      throw new Error('An unexpected error occurred');
     }
-
-    // Simulate processing delay (1.5-2.5 seconds)
-    const delay = 1500 + Math.random() * 1000;
-    
-    setTimeout(() => {
-      resolve(mockAnalysisResult);
-    }, delay);
-  });
+  }
 };
 
-export const simulateTranslate = (
+/**
+ * Translate analysis results to a different language using Gemini AI
+ * @param result - The analysis result to translate
+ * @param lang - Target language (English, Hindi, Telugu, Tamil, Kannada)
+ * @returns Promise with translated results
+ */
+export const translateResults = async (
   result: AnalysisResult,
   lang: string
 ): Promise<TranslatedResult> => {
-  return new Promise((resolve) => {
-    const delay = 800 + Math.random() * 400;
-    
-    setTimeout(() => {
-      const translation = translations[lang] || translations.English;
-      
-      if (lang === 'English') {
-        resolve({
-          ...result,
-          language: lang
-        });
-      } else {
-        resolve({
-          summary: `${translation.prefix} ${result.summary}`,
-          explanation: `${translation.prefix}\n\n${result.explanation}`,
-          actions: result.actions.map(action => `${translation.prefix} ${action}`),
-          language: lang
-        });
+  // If English, return original
+  if (lang === 'English') {
+    return Promise.resolve({
+      ...result,
+      language: 'English'
+    });
+  }
+
+  try {
+    // Make API request to backend for translation
+    const response = await axios.post<TranslatedResult>(
+      `${API_BASE_URL}/api/translate`,
+      {
+        result: result,
+        language: lang
+      },
+      {
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        timeout: 30000, // 30 second timeout for translation
       }
-    }, delay);
-  });
+    );
+
+    return response.data;
+  } catch (error) {
+    if (axios.isAxiosError(error)) {
+      if (error.response) {
+        // Server responded with error
+        const message = error.response.data?.error || error.response.data?.message || 'Failed to translate the content';
+        throw new Error(message);
+      } else if (error.request) {
+        // Request made but no response
+        throw new Error('Unable to connect to the server. Please make sure the backend server is running.');
+      } else {
+        // Error setting up request
+        throw new Error(error.message || 'An error occurred while translating');
+      }
+    } else {
+      throw new Error('An unexpected error occurred during translation');
+    }
+  }
 };
+
+// Legacy function name for backward compatibility
+export const simulateUpload = analyzeDocument;
+export const simulateTranslate = translateResults;

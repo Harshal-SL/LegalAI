@@ -1,73 +1,136 @@
-# Welcome to your Lovable project
+# BharatLaw AI - Legal Document Simplification
 
-## Project info
+BharatLaw AI helps users understand legal documents by simplifying complex legal text into everyday language using Google Gemini AI.
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+## 🚀 Quick Start
 
-## How can I edit this code?
+### Prerequisites
+- Node.js (v18 or higher)
+- npm or yarn
+- **Gemini API Key** from [Google AI Studio](https://aistudio.google.com/app/apikey)
 
-There are several ways of editing your application.
+### Setup
 
-**Use Lovable**
+1. **Install frontend dependencies:**
+```bash
+npm install
+```
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
+2. **Setup backend server:**
+```bash
+cd server
+npm install
+npm run setup  # Creates .env and uploads directory
+```
 
-Changes made via Lovable will be committed automatically to this repo.
+3. **Configure Gemini API Key:**
+   - Get your API key from: https://aistudio.google.com/app/apikey
+   - Edit `server/.env` and replace the API key with your actual key
+   - See [API_KEY_SETUP.md](./API_KEY_SETUP.md) for detailed instructions
 
-**Use your preferred IDE**
+4. **Test API Key (optional):**
+```bash
+cd server
+node test-gemini.js
+```
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+3. **Start the application:**
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
-
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
+**Terminal 1 - Backend:**
+```bash
+cd server
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+**Terminal 2 - Frontend:**
+```bash
+npm run dev
+```
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+4. **Access the app:**
+- Frontend: http://localhost:8080
+- Backend API: http://localhost:3001
 
-**Use GitHub Codespaces**
+## 📋 Features
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+- 📄 Upload legal documents (PDF, images, TXT)
+- 🔍 Automatic text extraction using Gemini AI
+- 🤖 AI-powered document analysis
+- 📝 Simplified explanations in everyday language
+- ✅ Actionable next steps
+- 🌐 Multi-language support (UI ready)
 
-## What technologies are used for this project?
+## 🏗️ Architecture
 
-This project is built with:
+- **Frontend**: React + TypeScript + Vite + shadcn/ui
+- **Backend**: Express.js + Google Gemini AI
+- **AI Model**: Gemini 1.5 Flash
 
-- Vite
+## 📖 Documentation
+
+- [Setup Guide](./SETUP.md) - Detailed setup instructions
+- [Backend README](./server/README.md) - Backend API documentation
+- [Codebase Analysis](./CODEBASE_ANALYSIS.md) - Technical analysis
+
+## 🔧 Technology Stack
+
+### Frontend
+- React 18.3
 - TypeScript
-- React
-- shadcn-ui
+- Vite
 - Tailwind CSS
+- shadcn/ui components
+- React Router
 
-## How can I deploy this project?
+### Backend
+- Express.js
+- Google Gemini AI
+- Multer (file uploads)
+- CORS
 
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
+## 📝 Workflow
 
-## Can I connect a custom domain to my Lovable project?
+1. User uploads document → Frontend sends to backend
+2. Backend extracts text → Using Gemini AI
+3. Gemini analyzes document → Generates summary, explanation, actions
+4. Results displayed → User-friendly format
 
-Yes, you can!
+## 🔒 Security
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+- File type validation
+- File size limits (10MB)
+- API keys stored in environment variables
+- Automatic file cleanup after processing
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+## 📄 Supported File Types
+
+- ✅ PDF (`.pdf`)
+- ✅ Images (`.jpg`, `.jpeg`, `.png`)
+- ✅ Text files (`.txt`)
+- ⚠️ DOC/DOCX (requires conversion to PDF)
+
+## 🐛 Troubleshooting
+
+See [SETUP.md](./SETUP.md) for detailed troubleshooting guide.
+
+## 📚 Project Structure
+
+```
+legal-doc/
+├── src/              # Frontend React app
+├── server/           # Backend Express server
+├── public/           # Static assets
+└── SETUP.md          # Setup instructions
+```
+
+## 🎯 Next Steps
+
+- [ ] Add Supabase authentication
+- [ ] Implement document history
+- [ ] Add real translation service
+- [ ] Enhanced OCR with Google Vision API
+- [ ] Add testing suite
+
+## 📄 License
+
+ISC
